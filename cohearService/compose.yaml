@@ -1,0 +1,39 @@
+services:
+  cohear-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.cohear
+    command:
+      - /opt/cohear/cohear_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --models
+      - /models
+      - --model
+      - ${COHEAR_MODEL:-cohere-transcribe-2.0-nano}
+      - --threads
+      - ${COHEAR_THREADS:-8}
+    volumes:
+      - ${COHEAR_BINARY_DIR:-./bin}:/opt/cohear:ro
+      - ${COHEAR_MODELS_DIR:-./models}:/models:ro
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  transcription-gateway:
+    build: .
+    environment:
+      COHEAR_URL: http://cohear-engine:8080
+      API_TOKEN: ${API_TOKEN:-}
+      MAX_UPLOAD_MIB: ${MAX_UPLOAD_MIB:-256}
+      STREAM_POLL_SECONDS: ${STREAM_POLL_SECONDS:-0.10}
+      STREAM_SEND_BYTES: ${STREAM_SEND_BYTES:-6400}
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-de}
+      DEFAULT_MODE: ${DEFAULT_MODE:-verbatim}
+    ports:
+      - "${HTTP_PORT:-8088}:8080"
+    depends_on:
+      - cohear-engine
+    restart: unless-stopped

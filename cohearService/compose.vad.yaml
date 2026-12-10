@@ -1,0 +1,23 @@
+services:
+  wyoming-vad:
+    build:
+      context: .
+      dockerfile: Dockerfile.vad
+    restart: unless-stopped
+    environment:
+      WYOMING_URI: tcp://0.0.0.0:10300
+      COHEAR_TRANSCRIBE_PCM_URL: http://gateway:8080/internal/transcribe/pcm
+      COHEAR_LANGUAGE: ${COHEAR_LANGUAGE:-de}
+      VAD_THRESHOLD: ${VAD_THRESHOLD:-0.50}
+      VAD_START_THRESHOLD: ${VAD_START_THRESHOLD:-0.50}
+      VAD_END_THRESHOLD: ${VAD_END_THRESHOLD:-0.35}
+      VAD_MIN_SPEECH_MS: ${VAD_MIN_SPEECH_MS:-160}
+      VAD_ENDPOINT_SILENCE_MS: ${VAD_ENDPOINT_SILENCE_MS:-700}
+      VAD_MIN_UTTERANCE_MS: ${VAD_MIN_UTTERANCE_MS:-1000}
+      VAD_MAX_UTTERANCE_MS: ${VAD_MAX_UTTERANCE_MS:-30000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${WYOMING_PORT:-10300}:10300"
+    depends_on:
+      gateway:
+        condition: service_healthy
