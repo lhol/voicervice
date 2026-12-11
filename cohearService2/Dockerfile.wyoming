@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements-wyoming.txt ./
+RUN pip install --no-cache-dir -r requirements-wyoming.txt
+COPY app/wyoming_streaming_server.py app/vad_endpoint.py ./
+ENV PYTHONUNBUFFERED=1
+CMD ["python", "/app/wyoming_streaming_server.py"]

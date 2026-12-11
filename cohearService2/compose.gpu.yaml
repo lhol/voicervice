@@ -1,0 +1,16 @@
+services:
+  cohear-engine:
+    command:
+      - /opt/cohear/cohear_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --models
+      - /models
+      - --model
+      - ${COHEAR_MODEL:-cohere-transcribe-2.0-nano}
+      - --threads
+      - ${COHEAR_THREADS:-8}
+      - --cuda
+    gpus: all

@@ -1,0 +1,62 @@
+services:
+  cohear-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.cohear
+    command:
+      - /opt/cohear/cohear_server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --models
+      - /models
+      - --model
+      - ${COHEAR_MODEL:-cohere-transcribe-2.0-nano}
+      - --threads
+      - ${COHEAR_THREADS:-8}
+    volumes:
+      - ${COHEAR_BINARY_DIR:-./bin}:/opt/cohear:ro
+      - ${COHEAR_MODELS_DIR:-./models}:/models:ro
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  transcription-gateway:
+    build: .
+    environment:
+      COHEAR_URL: http://cohear-engine:8080
+      API_TOKEN: ${API_TOKEN:-}
+      MAX_UPLOAD_MIB: ${MAX_UPLOAD_MIB:-256}
+      STREAM_POLL_SECONDS: ${STREAM_POLL_SECONDS:-0.10}
+      STREAM_SEND_BYTES: ${STREAM_SEND_BYTES:-6400}
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE:-de}
+      DEFAULT_MODE: ${DEFAULT_MODE:-verbatim}
+    ports:
+      - "${HTTP_PORT:-8088}:8080"
+    depends_on:
+      - cohear-engine
+    restart: unless-stopped
+
+  wyoming:
+    build:
+      context: .
+      dockerfile: Dockerfile.wyoming
+    environment:
+      WYOMING_URI: tcp://0.0.0.0:10300
+      COHEAR_URL: http://cohear-engine:8080
+      COHEAR_LANGUAGE: ${DEFAULT_LANGUAGE:-de}
+      WYOMING_STREAMING: ${WYOMING_STREAMING:-true}
+      WYOMING_STREAM_POLL_SECONDS: ${WYOMING_STREAM_POLL_SECONDS:-0.10}
+      WYOMING_STREAM_SEND_BYTES: ${WYOMING_STREAM_SEND_BYTES:-6400}
+      VAD_START_THRESHOLD: ${VAD_START_THRESHOLD:-0.50}
+      VAD_END_THRESHOLD: ${VAD_END_THRESHOLD:-0.35}
+      VAD_MIN_SPEECH_MS: ${VAD_MIN_SPEECH_MS:-160}
+      VAD_ENDPOINT_SILENCE_MS: ${VAD_ENDPOINT_SILENCE_MS:-700}
+      VAD_MIN_UTTERANCE_MS: ${VAD_MIN_UTTERANCE_MS:-1000}
+      VAD_MAX_UTTERANCE_MS: ${VAD_MAX_UTTERANCE_MS:-30000}
+    ports:
+      - "${WYOMING_PORT:-10300}:10300"
+    depends_on:
+      - cohear-engine
+    restart: unless-stopped
